@@ -1,0 +1,10 @@
+# Apache (hospedagem): tudo que não for arquivo vai para o index.php
+RewriteEngine On
+
+# Sempre HTTPS: quem abrir http:// é mandado para https:// (o login e os boletos nunca passam sem criptografia)
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [QSA,L]
+AddType application/manifest+json .webmanifest

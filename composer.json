@@ -1,0 +1,6 @@
+{
+    "name": "familia/conta-boletos",
+    "require": {
+        "minishlink/web-push": "^11.0"
+    }
+}

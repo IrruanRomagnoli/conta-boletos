@@ -1,0 +1,6 @@
+# Configuração local (senhas e chaves): nunca vai para o git
+/config.php
+/vendor/
+/backups/
+.DS_Store
+/.hostinger/
