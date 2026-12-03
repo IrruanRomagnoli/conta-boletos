@@ -7,12 +7,12 @@ $total = (int) (new DateTimeImmutable($primeiro))->format('t');
 $hoje = hoje();
 $soma = soma_em_aberto(array_merge([], ...array_values($grupos)));
 ?>
-<?= cabecalho('Calendário', '/', $dias ? '<a href="' . e(link_calendario($mes, [])) . '">Limpar</a>' : '') ?>
+<?= cabecalho($razao ? 'Calendário · ' . $razao['nome'] : 'Calendário', $razao ? "/razoes/{$razao['id']}" : '/', $dias ? '<a href="' . e(link_calendario($mes, [], $base)) . '">Limpar</a>' : '') ?>
 <main>
     <nav class="mes">
-        <a href="<?= e(link_calendario($anterior, $dias)) ?>" aria-label="Mês anterior">‹</a>
+        <a href="<?= e(link_calendario($anterior, $dias, $base)) ?>" aria-label="Mês anterior">‹</a>
         <h2><?= nome_do_mes($mes) ?></h2>
-        <a href="<?= e(link_calendario($proximo, $dias)) ?>" aria-label="Próximo mês">›</a>
+        <a href="<?= e(link_calendario($proximo, $dias, $base)) ?>" aria-label="Próximo mês">›</a>
     </nav>
     <div class="grade" role="grid">
         <?php foreach (['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as $s): ?><span class="semana"><?= $s ?></span><?php endforeach ?>
@@ -23,7 +23,7 @@ $soma = soma_em_aberto(array_merge([], ...array_values($grupos)));
             $novos = $sel ? array_values(array_diff($dias, [$dia])) : [...$dias, $dia];
             $classes = trim(($sel ? 'sel ' : '') . ($dia === $hoje ? 'hoje ' : '') . (isset($comPagamento[$dia]) ? 'tem' : ''));
             ?>
-            <a class="dia <?= $classes ?>" href="<?= e(link_calendario($mes, $novos)) ?>"
+            <a class="dia <?= $classes ?>" href="<?= e(link_calendario($mes, $novos, $base)) ?>"
                aria-pressed="<?= $sel ? 'true' : 'false' ?>"
                aria-label="<?= data_br($dia) . (isset($comPagamento[$dia]) ? ', tem boleto' : '') ?>"><?= $n ?></a>
         <?php endfor ?>
@@ -44,7 +44,7 @@ $soma = soma_em_aberto(array_merge([], ...array_values($grupos)));
             <div class="cartao boleto">
                 <span class="info">
                     <strong><?= e($b['beneficiario']) ?></strong>
-                    <span><?= e($nomesRazoes[$b['razao_id']] ?? '') ?></span>
+                    <?php if (!$razao): ?><span><?= e($nomesRazoes[$b['razao_id']] ?? '') ?></span><?php endif ?>
                     <span>Vence <?= data_br($b['vencimento']) ?></span>
                 </span>
                 <span class="valor"><strong><?= reais((int) $b['valor_centavos']) ?></strong></span>

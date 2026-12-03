@@ -48,6 +48,9 @@ function acao_novo_boleto(int $u, int $razaoId): void
 {
     $razao = razao_do_usuario($u, $razaoId) ?? nao_encontrado();
     [$v, $erros] = validar_boleto($_POST);
+    if ($v['codigo'] && boleto_ja_cadastrado($razaoId, $v['codigo']['codigo_barras'])) {
+        $erros['duplicado'] = 'Boleto já cadastrado nesta razão.';
+    }
     $etapa = $_POST['etapa'] ?? '';
     if ($erros || $etapa === 'corrigir') {
         tela_novo_boleto($u, $razaoId, $v, $etapa === 'corrigir' ? [] : $erros);

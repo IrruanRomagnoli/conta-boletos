@@ -197,6 +197,8 @@ igual([$mae => '2 boletos para pagar hoje: R$ 10,00'], avisos_do_dia('2026-12-08
 igual([], avisos_do_dia('2026-12-09'), 'dia sem boleto não avisa');
 
 $temp = inserir_razao($mae, 'Temporária', null);
+inserir_boleto($temp, 'Banco', 100, '2026-12-08', $linhaBB, $barrasBB);
+igual([true, false], [boleto_ja_cadastrado($temp, $barrasBB), boleto_ja_cadastrado($razao, $barrasBB)], 'boleto repetido só conta na mesma razão');
 inserir_boleto($temp, 'Escola', 100, '2026-12-08', null, null);
 remover_razao($mae, $temp);
 igual(null, razao_do_usuario($mae, $temp), 'remove a própria razão');

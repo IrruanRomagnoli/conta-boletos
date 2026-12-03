@@ -7,6 +7,9 @@ $erro = fn(string $campo) => isset($erros[$campo]) ? '<span class="erro-campo" r
     <main>
         <?= campo_csrf() ?>
         <input type="hidden" name="etapa" value="revisar">
+        <?php if (isset($erros['duplicado'])): // no topo: depois da câmera a tela volta ao começo ?>
+            <p class="erro" role="alert"><?= e($erros['duplicado']) ?></p>
+        <?php endif ?>
 
         <label class="botao <?= $camera ? '' : 'secundario' ?>" id="botao-camera">
             Ler boleto com a câmera

@@ -35,7 +35,7 @@ Fiz este app para a minha mãe: ela paga boletos de várias pessoas da família 
 
 Como são dados financeiros, segurança teve teste próprio:
 
-- **170 testes automatizados:** 97 de regras (datas, feriados, código do boleto, somas, login) e **73 de segurança** que sobem um servidor de verdade e atacam o site com duas contas, tentando ver, pagar, apagar e criar boletos uma da outra.
+- **181 testes automatizados:** 98 de regras (datas, feriados, código do boleto, somas, login) e **83 de segurança** que sobem um servidor de verdade e atacam o site com duas contas, tentando ver, pagar, apagar e criar boletos uma da outra.
 - Os testes cobrem: acesso sem login, **IDOR** (acessar dados de outra conta pelo número), **CSRF**, **SQL injection**, **XSS**, tokens forjados (inclusive `alg: none`), fixação de sessão, vazamento de arquivos internos, cache e cookies.
 - Toda consulta ao banco filtra pelo dono dos dados; consultas preparadas (PDO); CSP restrita, HSTS, cookies `Secure`/`HttpOnly`/`SameSite`, páginas com dados marcadas `no-store`.
 - Em produção: só a pasta `public/` é servida, configuração legível só pelo dono, usuário do banco restrito ao `localhost`, backup diário que **falha em voz alta** (e foi testado restaurando).
@@ -54,7 +54,7 @@ PHP 8.3 · MySQL · JavaScript (sem framework) · Firebase Authentication · Web
 - Payment-code validation following FEBRABAN rules (mod-10/mod-11 check digits, due-date factor incl. the 2025 reset), and business-day rules with national and movable holidays.
 - Daily push reminders (Web Push), monthly "paid" summary, multi-day calendar totals.
 - Firebase is used **only for authentication**: the server verifies the Firebase ID token's RS256 signature, audience, issuer and expiry, then opens its own session; all financial data stays in MySQL.
-- **170 automated tests**, including **73 HTTP security tests** that spin up a real server and attack it with two accounts (IDOR, CSRF, SQL injection, XSS, forged tokens incl. `alg: none`, session fixation, file exposure, caching).
+- **181 automated tests**, including **83 HTTP security tests** that spin up a real server and attack it with two accounts (IDOR, CSRF, SQL injection, XSS, forged tokens incl. `alg: none`, session fixation, file exposure, caching).
 
 ---
 

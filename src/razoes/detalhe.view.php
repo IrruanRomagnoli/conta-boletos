@@ -4,7 +4,10 @@
     <main>
         <?= campo_csrf() ?>
         <section class="cartao">
-            <h2>Em aberto</h2>
+            <div class="cartao-topo">
+                <h2>Em aberto</h2>
+                <a class="botao-icone" href="<?= $base ?>/calendario" title="Calendário desta razão" aria-label="Calendário desta razão"><?= icone('calendario') ?></a>
+            </div>
             <p class="grande"><?= reais(soma_em_aberto($boletos)) ?></p>
             <p><?= $abertos ?> <?= $abertos === 1 ? 'boleto em aberto' : 'boletos em aberto' ?> · <?= count($boletos) ?> no total</p>
             <?php if ($razao['observacao']): ?><p class="nota"><?= e($razao['observacao']) ?></p><?php endif ?>

@@ -102,7 +102,7 @@ $anonimo = sessao(null);
 ok(vazou(http('GET', '/', $sMae)), 'controle: a própria mãe vê o boleto dela na tela inicial');
 
 // ---------- 1. Sem login, nada aparece ----------
-foreach (['/', '/calendario', "/calendario?dias=$amanha", "/razoes/$razaoMae", "/razoes/$razaoMae/boletos/novo",
+foreach (['/', '/calendario', "/calendario?dias=$amanha", "/razoes/$razaoMae", "/razoes/$razaoMae/boletos/novo", "/razoes/$razaoMae/calendario",
              '/razoes/nova', "/api/pagamento-efetivo?data=$amanha"] as $caminho) {
     $r = http('GET', $caminho, $anonimo);
     ok($r['status'] === 302 && str_contains($r['cabecalhos'], 'Location: /entrar') && !vazou($r), "sem login, GET $caminho vai para /entrar");
@@ -118,7 +118,8 @@ foreach (['/', '/calendario', "/calendario?dias=$amanha", "/calendario?mes=" . s
              "/razoes/$razaoAvo"] as $caminho) {
     ok(!vazou(http('GET', $caminho, $sAvo)), "avó não vê o boleto da mãe em $caminho");
 }
-foreach (["/razoes/$razaoMae", "/razoes/$razaoMae?selecionar", "/razoes/$razaoMae/boletos/novo"] as $caminho) {
+foreach (["/razoes/$razaoMae", "/razoes/$razaoMae?selecionar", "/razoes/$razaoMae/boletos/novo",
+             "/razoes/$razaoMae/calendario", "/razoes/$razaoMae/calendario?dias=$amanha"] as $caminho) {
     $r = http('GET', $caminho, $sAvo);
     ok($r['status'] === 404 && !vazou($r) && !str_contains($r['corpo'], 'Razão da Mãe'), "avó recebe 404 em $caminho");
 }
@@ -214,6 +215,30 @@ consulta('UPDATE boletos SET pago = 0, pago_em = NULL WHERE id = ?', [$boletoMae
 $avisos = avisos_do_dia(data_pagamento_efetiva($amanha));
 ok(str_contains($avisos[$mae] ?? '', VALOR_SECRETO) && !str_contains($avisos[$avo] ?? '', VALOR_SECRETO), 'aviso da avó não traz o valor da mãe');
 ok(!str_contains(implode(' ', $avisos), SEGREDO), 'aviso não mostra o nome do beneficiário na tela bloqueada');
+
+// ---------- Calendário da razão: só os boletos daquela razão ----------
+$efetivo = data_pagamento_efetiva($amanha);
+ok(vazou(http('GET', "/razoes/$razaoMae/calendario?dias=$efetivo", $sMae)), 'controle: a mãe vê o boleto no calendário da razão dela');
+$outra = inserir_razao($mae, 'Outra da Mãe', null);
+ok(!vazou(http('GET', "/razoes/$outra/calendario?dias=$efetivo", $sMae)), 'o calendário de uma razão não soma boletos de outra razão');
+remover_razao($mae, $outra);
+ok(!vazou(http('GET', "/razoes/$razaoAvo/calendario?dias=$efetivo", $sAvo)), 'avó não vê o boleto da mãe no calendário da razão dela');
+
+// ---------- Boleto repetido: bloqueado na mesma razão, permitido em outra ----------
+$linha = '00190500954014481606906809350314337370000000100';
+$codigo = ler_codigo($linha, hoje());
+$repetido = inserir_boleto($razaoMae, 'REPETIDO', 1000, $amanha, $codigo['linha_digitavel'], $codigo['codigo_barras']);
+$dados = ['beneficiario' => 'REPETIDO', 'valor' => '10,00', 'vencimento' => $amanha, 'linha' => $linha];
+$antes = (int) consulta('SELECT COUNT(*) FROM boletos')->fetchColumn();
+foreach (['revisar', 'salvar'] as $etapa) {
+    $r = http('POST', "/razoes/$razaoMae/boletos/novo", $sMae, ['csrf' => $sMae[1], 'etapa' => $etapa] + $dados);
+    ok(str_contains($r['corpo'], 'Boleto já cadastrado'), "mesmo boleto na mesma razão é bloqueado (etapa $etapa)");
+}
+ok((int) consulta('SELECT COUNT(*) FROM boletos')->fetchColumn() === $antes, 'o boleto repetido não foi salvo');
+$r = http('POST', "/razoes/$razaoAvo/boletos/novo", $sAvo, ['csrf' => $sAvo[1], 'etapa' => 'revisar'] + $dados);
+ok(!str_contains($r['corpo'], 'Boleto já cadastrado') && !str_contains($r['corpo'], 'Razão da Mãe'),
+    'em outra razão o mesmo boleto é aceito, sem revelar onde mais ele existe');
+consulta('DELETE FROM boletos WHERE id = ?', [$repetido]);
 
 // ---------- Remover razão: a dona consegue, e os boletos vão junto ----------
 ok(str_contains(http('GET', "/razoes/$razaoMae", $sMae)['corpo'], 'Remover razão'), 'controle: a mãe vê o botão "Remover razão"');

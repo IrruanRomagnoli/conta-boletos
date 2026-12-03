@@ -46,6 +46,12 @@ function inserir_boleto(int $razaoId, string $beneficiario, int $valorCentavos, 
     return ultimo_id();
 }
 
+/** Mesmo código de barras já salvo nesta razão (a linha digitável vira sempre o mesmo código). */
+function boleto_ja_cadastrado(int $razaoId, string $codigoBarras): bool
+{
+    return (bool) consulta('SELECT 1 FROM boletos WHERE razao_id = ? AND codigo_barras = ?', [$razaoId, $codigoBarras])->fetchColumn();
+}
+
 /** Marca como pagos só os boletos dos ids que pertencem à razão e ao usuário. */
 function marcar_como_pagos(int $usuarioId, int $razaoId, array $ids): void
 {

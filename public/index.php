@@ -41,6 +41,7 @@ function rotas_logadas(string $metodo, string $caminho): void
             'GET ' => tela_razao($u, $id),
             'POST /selecionados' => acao_boletos_selecionados($u, $id),
             'POST /remover' => acao_remover_razao($u, $id),
+            'GET /calendario' => tela_calendario($u, $id),
             'GET /boletos/novo' => tela_novo_boleto($u, $id),
             'POST /boletos/novo' => acao_novo_boleto($u, $id),
             default => nao_encontrado(),

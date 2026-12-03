@@ -57,6 +57,7 @@ a { color: var(--principal); }
 }
 .botao-icone:hover { background: var(--lavanda); }
 .botao-icone .icone { width: 28px; height: 28px; }
+.cartao-topo { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0 0; }
 /* Ícone com o nome embaixo (Calendário, Sair): fica claro o que cada um faz. */
 .botao-icone.com-rotulo {
   flex-direction: column; gap: 1px; width: auto; min-width: 52px; height: 52px; padding: 0 3px;

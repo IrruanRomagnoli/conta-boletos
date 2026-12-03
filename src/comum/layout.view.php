@@ -10,14 +10,14 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="apple-touch-icon" href="/assets/icone-180.png">
     <link rel="icon" href="/assets/icone-192.png">
-    <link rel="stylesheet" href="/assets/app.css?v=15">
+    <link rel="stylesheet" href="/assets/app.css?v=16">
     <script src="/assets/app.js?v=1" defer></script>
 </head>
 <body data-csrf="<?= e(csrf()) ?>" data-chave-push="<?= e(config()['push']['chave_publica']) ?>">
 <?= $conteudo ?>
 <footer class="creditos">
     <div><img src="/assets/icone-180.png" alt="" width="28" height="28">
-        <p>Conta Boletos — <?= date('Y') ?> — © Todos os direitos reservados.</p></div>
+        <p>Conta Boletos — <?= date('Y') ?> — © Irruan Romagnoli. Todos os direitos reservados.</p></div>
 </footer>
 </body>
 </html>
