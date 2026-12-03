@@ -1,6 +1,6 @@
 # Conta Boletos
 
-**Organizador de boletos para famílias, feito para ser simples de usar no iPhone.** Em produção em **[contaboletos.com](https://contaboletos.com)**.
+**Organizador de boletos para famílias, feito para ser simples de usar no celular, em qualquer aparelho (iPhone ou Android).** Em produção em **[contaboletos.com](https://contaboletos.com)**.
 
 Fiz este app para a minha mãe: ela paga boletos de várias pessoas da família e precisava saber, de um jeito fácil, **quanto pagar hoje, quanto vence na semana e o que já foi pago no mês**, sem esquecer nenhum. Ela fotografa o boleto, o app lê o código e o beneficiário, e no dia do pagamento chega um aviso no celular.
 
@@ -17,7 +17,7 @@ Fiz este app para a minha mãe: ela paga boletos de várias pessoas da família 
 - **Validação do código do boleto** pelas regras FEBRABAN: dígitos verificadores (módulo 10 e 11) e o fator de vencimento, inclusive o reinício de 22/02/2025.
 - **Data de pagamento real:** vencimento em fim de semana ou feriado vai para o próximo dia útil, com feriados nacionais e móveis (Carnaval, Sexta-feira Santa, Corpus Christi).
 - **Resumo do que importa:** total de hoje, da próxima segunda (que acumula sábado e domingo) e dos próximos 7 dias; calendário com soma de vários dias; quanto foi pago em cada mês.
-- **Avisos no dia do pagamento** (Web Push), funcionando como app instalado na Tela de Início do iPhone (PWA).
+- **Avisos no dia do pagamento** (Web Push), funcionando como app instalado na tela inicial do celular (PWA), sem precisar de loja de aplicativos.
 - **Login com Google ou e-mail e senha** (Firebase Authentication), com "Esqueci minha senha".
 
 ## Decisões técnicas
@@ -25,7 +25,7 @@ Fiz este app para a minha mãe: ela paga boletos de várias pessoas da família 
 | Decisão | Por quê |
 |---|---|
 | **PHP 8 + MySQL, sem framework** | Roda em qualquer hospedagem compartilhada barata; o app é pequeno e não precisava de mais camadas. |
-| **PWA em vez de app nativo** | Publicar na App Store exige conta paga; como site instalável, chega ao iPhone da família sem loja. (Comecei uma versão em Flutter antes de mudar de abordagem.) |
+| **PWA em vez de app nativo** | Um único código roda em qualquer celular (iPhone e Android) e no computador, sem publicar em loja (a App Store exige conta paga). Comecei uma versão nativa em Flutter antes de mudar de abordagem. |
 | **Firebase só para o login** | Os dados financeiros ficam no meu banco. O navegador entrega um token do Firebase e o **servidor confere a assinatura RS256** com as chaves públicas do Google, além de projeto, emissor e validade. |
 | **Leitura e OCR no aparelho** | Privacidade (a foto não é enviada) e custo zero de servidor. |
 | **Dinheiro em centavos (inteiros)** | Sem erro de arredondamento nas somas. |
@@ -47,7 +47,7 @@ PHP 8.3 · MySQL · JavaScript (sem framework) · Firebase Authentication · Web
 
 ## English summary
 
-**Conta Boletos** is a family bill organizer for Brazilian *boletos* (bank payment slips), built for my mother and running in production at [contaboletos.com](https://contaboletos.com). It is an installable PWA for iPhone written in plain PHP 8 + MySQL and vanilla JavaScript.
+**Conta Boletos** is a family bill organizer for Brazilian *boletos* (bank payment slips), built for my mother and running in production at [contaboletos.com](https://contaboletos.com). It is an installable PWA for any mobile device (iPhone or Android), written in plain PHP 8 + MySQL and vanilla JavaScript.
 
 - On-device scanning: barcode (ZXing) and Portuguese OCR (Tesseract.js) to extract the payment code and payee; photos never leave the phone.
 - Payment-code validation following FEBRABAN rules (mod-10/mod-11 check digits, due-date factor incl. the 2025 reset), and business-day rules with national and movable holidays.
@@ -59,7 +59,7 @@ PHP 8.3 · MySQL · JavaScript (sem framework) · Firebase Authentication · Web
 
 # Documentação técnica
 
-Requisitos: PHP 8.2+ (com pdo_mysql, curl, openssl, mbstring), MySQL 8+, Composer. Na hospedagem também é preciso **HTTPS** (o iPhone só libera câmera e avisos com HTTPS) e **cron**.
+Requisitos: PHP 8.2+ (com pdo_mysql, curl, openssl, mbstring), MySQL 8+, Composer. Na hospedagem também é preciso **HTTPS** (os navegadores só liberam câmera e avisos com HTTPS) e **cron**.
 
 ## Rodar localmente
 
@@ -73,7 +73,7 @@ php bin/gerar_chaves_push.php         # copie as duas chaves para 'push' no conf
 php -S localhost:8000 -t public public/index.php
 ```
 
-Abra http://localhost:8000. Para testar como no iPhone, use o Safari do simulador do Xcode (ele também acessa `localhost`).
+Abra http://localhost:8000. Para ver como no celular, use o modo de dispositivo móvel das ferramentas de desenvolvedor do navegador, ou o simulador do iPhone (Xcode) e o emulador do Android (Android Studio), que também acessam o computador.
 
 Testes (regras, banco, segurança entre usuários e token do Firebase): `php tests/rodar.php`
 
@@ -114,7 +114,9 @@ Google e Apple usam **janela (popup)**. O Firebase recomenda esse jeito no Safar
    `0 3 * * * /bin/bash /caminho/conta_boletos_web/bin/backup_banco.sh`
    É bash, e não PHP, porque o PHP de hospedagens compartilhadas como a Hostinger não pode rodar comandos. Ele grava `backups/AAAA-MM-DD.sql.gz` fora da pasta pública, legível só pelo dono, e guarda os últimos 14 dias. Se o backup falhar, nenhum arquivo é guardado e o cron recebe erro. Para restaurar: `gunzip -c backups/ARQUIVO.sql.gz | mysql -u USUARIO -p BANCO`.
    O `public/.htaccess` já manda todo acesso `http://` para `https://`.
-6. No iPhone: abra o site no Safari, toque em **Compartilhar › Adicionar à Tela de Início**, abra pelo ícone e toque em **Ativar avisos**.
+6. Instale no celular e toque em **Ativar avisos** abrindo pelo ícone:
+   - **iPhone:** no Safari, **Compartilhar › Adicionar à Tela de Início**.
+   - **Android:** no Chrome, **menu (⋮) › Instalar app** (ou "Adicionar à tela inicial").
 
 O `.htaccess` em `public/` já manda as rotas para o `index.php` no Apache. Nunca coloque o `config.php` dentro de `public/`.
 
@@ -148,5 +150,6 @@ Todas com testes automatizados:
 - **Login com Apple:** o código está pronto, mas depende da conta paga do Apple Developer Program.
 - **Janela do Google no iPhone:** com o site aberto pela Tela de Início, o iPhone pode bloquear a janela de login; nesse caso aparece uma mensagem e o login por e-mail e senha continua funcionando.
 - **Cadastro aberto:** qualquer pessoa com o link cria uma conta. Cada uma só vê os próprios dados.
+- **Android:** o app usa só recursos padrão da web (PWA, câmera, Web Push) que o Chrome do Android suporta, mas ainda não foi testado num aparelho Android.
 - **Câmera:** testada no Safari do simulador com um boleto gerado pelo teste (código lido certo, OCR em cerca de 1 s); ainda falta uma bateria com fotos de boletos reais.
 - **Fator de vencimento:** falta um boleto real com vencimento depois de 22/02/2025 para virar caso de teste.
