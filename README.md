@@ -13,7 +13,7 @@ Fiz este app para a minha mãe: ela paga boletos de várias pessoas da família 
 
 ## O que ele faz
 
-- **Leitura do boleto pela câmera**, no próprio aparelho: código de barras (ZXing) e texto (OCR com Tesseract, em português) para achar a linha digitável e o beneficiário. A foto **nunca sai do aparelho**.
+- **Leitura do boleto pela câmera ao vivo**, no próprio aparelho: o código de barras (ZXing, só o formato ITF do boleto) é procurado várias vezes por segundo até ser achado, e texto (OCR com Tesseract, em português) para achar a linha digitável e o beneficiário. A foto **nunca sai do aparelho**.
 - **Validação do código do boleto** pelas regras FEBRABAN: dígitos verificadores (módulo 10 e 11) e o fator de vencimento, inclusive o reinício de 22/02/2025.
 - **Data de pagamento real:** vencimento em fim de semana ou feriado vai para o próximo dia útil, com feriados nacionais e móveis (Carnaval, Sexta-feira Santa, Corpus Christi).
 - **Resumo do que importa:** total de hoje, da próxima segunda (que acumula sábado e domingo) e dos próximos 7 dias; calendário com soma de vários dias; quanto foi pago em cada mês.
@@ -50,7 +50,7 @@ PHP 8.3 · MySQL · JavaScript (sem framework) · Firebase Authentication · Web
 
 **Conta Boletos** is a family bill organizer for Brazilian *boletos* (bank payment slips), built for my mother and running in production at [contaboletos.com](https://contaboletos.com). It works on any device with a browser (iPhone, Android, tablet or desktop) and installs as a PWA. Written in plain PHP 8 + MySQL and vanilla JavaScript.
 
-- On-device scanning: barcode (ZXing) and Portuguese OCR (Tesseract.js) to extract the payment code and payee; photos never leave the phone.
+- Live on-device scanning: barcode (ZXing, ITF only, decoded continuously from the camera stream) and Portuguese OCR (Tesseract.js) to extract the payment code and payee; photos never leave the phone.
 - Payment-code validation following FEBRABAN rules (mod-10/mod-11 check digits, due-date factor incl. the 2025 reset), and business-day rules with national and movable holidays.
 - Daily push reminders (Web Push), monthly "paid" summary, multi-day calendar totals.
 - Firebase is used **only for authentication**: the server verifies the Firebase ID token's RS256 signature, audience, issuer and expiry, then opens its own session; all financial data stays in MySQL.

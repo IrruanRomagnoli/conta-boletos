@@ -59,6 +59,82 @@ function iniciarNovoBoleto() {
     if (n === 44 || n === 47) aplicar(await postJson('/api/ler', { codigo: $('linha').value }));
   });
 
+  // Com câmera ao vivo, o botão abre o leitor; sem ela (permissão negada, celular antigo), fica a foto.
+  let aoVivo = !!navigator.mediaDevices?.getUserMedia;
+  $('botao-camera').addEventListener('click', (e) => {
+    if (!aoVivo) return;
+    e.preventDefault();
+    abrirScanner();
+  });
+  $('scanner-voltar').addEventListener('click', () => fecharScanner());
+  $('scanner-manual').addEventListener('click', () => {
+    fecharScanner();
+    $('linha').focus();
+  });
+  let leitura = null; // { stream, parar }
+  // Depois do resto do script carregar (carregarScript é definido mais abaixo).
+  if (aoVivo && $('scanner').dataset.abrir) setTimeout(() => abrirScanner(true));
+  async function abrirScanner(automatico = false) {
+    try {
+      const [stream] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }),
+        carregarScript('/assets/vendor/zxing.min.js'),
+      ]);
+      $('scanner').hidden = false;
+      $('scanner-video').srcObject = stream;
+      await $('scanner-video').play();
+      leitura = { stream, parar: false };
+      procurar(leitura);
+    } catch (erro) {
+      console.error(erro);
+      fecharScanner();
+      aoVivo = false; // o próximo toque abre a câmera de fotos, como antes
+      if (!automatico) mostrar(['Não deu para abrir a câmera ao vivo. Toque de novo em "Ler boleto com a câmera" para tirar uma foto.']);
+    }
+  }
+
+  function fecharScanner() {
+    if (leitura) {
+      leitura.parar = true;
+      leitura.stream.getTracks().forEach((t) => t.stop());
+      leitura = null;
+    }
+    $('scanner').hidden = true;
+  }
+
+  async function procurar(l) {
+    const video = $('scanner-video');
+    while (!l.parar) {
+      const quadro = quadroDoVideo(video, 1600);
+      const codigo = quadro && (lerCodigoDeBarras(quadro) ?? lerCodigoDeBarras(girar(quadro)));
+      if (codigo && !l.parar) {
+        const r = await postJson('/api/ler', { codigo });
+        if (!r.erro && !l.parar) { // dígitos errados = leitura ruim: continua procurando
+          navigator.vibrate?.(100);
+          fecharScanner();
+          aplicar(r);
+          lerBeneficiario(quadro, codigo);
+          return;
+        }
+      }
+      await new Promise((ok) => setTimeout(ok, 120));
+    }
+  }
+
+  // O código não traz o beneficiário: tenta ler o texto do mesmo quadro. Sem certeza, o campo fica vazio.
+  async function lerBeneficiario(quadro, codigo) {
+    if ($('beneficiario').value) return;
+    try {
+      await carregarScript('/assets/vendor/tesseract/tesseract.min.js');
+      const r = await postJson('/api/ler', { codigo, linhas: await lerTexto(quadro) });
+      if (r.beneficiario && !$('beneficiario').value) $('beneficiario').value = r.beneficiario;
+      else mostrar(['Código lido. Digite o beneficiário (quem recebe).']);
+    } catch (erro) {
+      console.error(erro);
+      mostrar(['Código lido. Digite o beneficiário (quem recebe).']);
+    }
+  }
+
   $('foto').addEventListener('change', async () => {
     const arquivo = $('foto').files[0];
     if (!arquivo) return;
@@ -100,6 +176,17 @@ async function imagemEmCanvas(arquivo, maxLado) {
   return c;
 }
 
+/** Quadro atual da câmera num canvas, reduzido para a leitura ficar rápida. */
+function quadroDoVideo(video, maxLado) {
+  if (!video.videoWidth) return null;
+  const escala = Math.min(1, maxLado / Math.max(video.videoWidth, video.videoHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.round(video.videoWidth * escala);
+  c.height = Math.round(video.videoHeight * escala);
+  c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+  return c;
+}
+
 function girar(canvas) {
   const c = document.createElement('canvas');
   c.width = canvas.height;
@@ -114,15 +201,14 @@ function girar(canvas) {
 /** Código de barras do boleto: Intercalado 2 de 5 (ITF) com 44 dígitos. */
 function lerCodigoDeBarras(canvas) {
   const Z = window.ZXing;
-  const leitor = new Z.MultiFormatReader();
-  leitor.setHints(new Map([
-    [Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.ITF]],
+  // Leitor só de ITF: o MultiFormatReader.decode() descarta as dicas e tenta QR, Aztec etc. em cada quadro.
+  const dicas = new Map([
     [Z.DecodeHintType.ALLOWED_LENGTHS, [44]], // o padrão do leitor só aceita até 14
     [Z.DecodeHintType.TRY_HARDER, true],
-  ]));
+  ]);
   try {
     const fonte = new Z.HTMLCanvasElementLuminanceSource(canvas);
-    return leitor.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(fonte))).getText();
+    return new Z.ITFReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(fonte)), dicas).getText();
   } catch {
     return null;
   }

@@ -15,7 +15,16 @@ $erro = fn(string $campo) => isset($erros[$campo]) ? '<span class="erro-campo" r
             Ler boleto com a câmera
             <input type="file" accept="image/*" capture="environment" id="foto" hidden>
         </label>
-        <?php if ($camera): ?><p class="nota centro">Toque no botão acima e fotografe o boleto inteiro, com o código de barras.</p><?php endif ?>
+        <div id="scanner" class="scanner" data-abrir="<?= $camera ? '1' : '' ?>" role="dialog" aria-modal="true" aria-label="Escaneie o código de barras" hidden>
+            <video id="scanner-video" playsinline muted autoplay></video>
+            <div class="scanner-topo">
+                <button type="button" class="scanner-voltar" id="scanner-voltar" aria-label="Voltar">‹</button>
+                <h2>Escaneie o código de barras</h2>
+            </div>
+            <div class="scanner-moldura"></div>
+            <p class="scanner-dica">Deite o celular e aproxime do código de barras</p>
+            <button type="button" class="scanner-manual" id="scanner-manual">Digitar manualmente</button>
+        </div>
         <div id="leitura" class="avisos-leitura" aria-live="polite"></div>
 
         <label>Beneficiário (quem recebe)
