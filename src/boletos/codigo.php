@@ -27,16 +27,14 @@ function ler_codigo(string $entrada, string $hoje): array
     if (strlen($d) === 44) {
         $barras = $d;
     } elseif (strlen($d) === 47) {
-        foreach ([[0, 9], [10, 20], [21, 31]] as [$ini, $fim]) {
-            if (mod10(substr($d, $ini, $fim - $ini)) !== (int) $d[$fim]) {
-                throw new CodigoInvalido('A linha digitável tem um número errado. Confira os dígitos.');
-            }
+        if ($campo = campo_errado($d)) {
+            throw new CodigoInvalido("O campo $campo da linha digitável tem um número errado. Confira os dígitos.");
         }
         $barras = linha_para_barras($d);
     } elseif (strlen($d) === 48 && $d[0] === '8') {
         throw new CodigoInvalido('Conta de consumo (luz, água) não é lida pelo app. Digite os dados à mão.');
     } else {
-        throw new CodigoInvalido('O código precisa ter 44 dígitos (código de barras) ou 47 (linha digitável).');
+        throw new CodigoInvalido('Foram lidos ' . strlen($d) . ' dígitos; o esperado é 47.');
     }
     if (dv_geral($barras) !== (int) $barras[4]) {
         throw new CodigoInvalido('O código tem um número errado. Confira os dígitos.');
@@ -73,6 +71,25 @@ function data_do_fator(int $fator, string $hoje): ?string
     }
     return $d->format('Y-m-d');
 }
+
+/** Primeiro campo (1 a 3) da linha de 47 dígitos cujo dígito verificador (módulo 10) não bate, ou null. */
+function campo_errado(string $linha): ?int
+{
+    foreach ([1 => [0, 9], 2 => [10, 20], 3 => [21, 31]] as $campo => [$ini, $fim]) {
+        if (mod10(substr($linha, $ini, $fim - $ini)) !== (int) $linha[$fim]) {
+            return $campo;
+        }
+    }
+    return null;
+}
+
+/** Vencimento mais de 2 anos à frente: provável leitura errada, pede para conferir no boleto impresso. */
+function data_distante(?string $vencimento, string $hoje): bool
+{
+    return $vencimento !== null && $vencimento > date('Y-m-d', strtotime("$hoje +2 years"));
+}
+
+const AVISO_DATA_DISTANTE = 'O vencimento ficou mais de 2 anos à frente. Confira a data no boleto impresso antes de salvar.';
 
 /** Módulo 10 dos campos da linha digitável (pesos 2,1 da direita para a esquerda). */
 function mod10(string $n): int

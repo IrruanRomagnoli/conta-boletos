@@ -22,7 +22,7 @@ $erro = fn(string $campo) => isset($erros[$campo]) ? '<span class="erro-campo" r
                 <h2>Escaneie o código de barras</h2>
             </div>
             <div class="scanner-moldura"></div>
-            <p class="scanner-dica">Deite o celular e aproxime do código de barras</p>
+            <p class="scanner-dica" id="scanner-dica">Deite o celular e aproxime do código de barras</p>
             <button type="button" class="scanner-manual" id="scanner-manual">Digitar manualmente</button>
         </div>
         <div id="leitura" class="avisos-leitura" aria-live="polite"></div>
@@ -51,6 +51,7 @@ $erro = fn(string $campo) => isset($erros[$campo]) ? '<span class="erro-campo" r
         <label>Linha digitável (opcional)
             <textarea name="linha" id="linha" rows="2" inputmode="numeric"><?= e($v['linha'] ?? '') ?></textarea>
             <span class="nota" id="banco">47 números. Valor e vencimento são preenchidos sozinhos.</span>
+            <span class="erro-campo" id="linha-erro" role="alert" hidden></span>
             <?= $erro('linha') ?></label>
     </main>
     <footer class="rodape dois">

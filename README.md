@@ -35,7 +35,7 @@ Fiz este app para a minha mãe: ela paga boletos de várias pessoas da família 
 
 Como são dados financeiros, segurança teve teste próprio:
 
-- **181 testes automatizados:** 98 de regras (datas, feriados, código do boleto, somas, login) e **83 de segurança** que sobem um servidor de verdade e atacam o site com duas contas, tentando ver, pagar, apagar e criar boletos uma da outra.
+- **201 testes automatizados:** 107 de regras e 11 da linha digitável no navegador (datas, feriados, código do boleto, somas, login) e **83 de segurança** que sobem um servidor de verdade e atacam o site com duas contas, tentando ver, pagar, apagar e criar boletos uma da outra.
 - Os testes cobrem: acesso sem login, **IDOR** (acessar dados de outra conta pelo número), **CSRF**, **SQL injection**, **XSS**, tokens forjados (inclusive `alg: none`), fixação de sessão, vazamento de arquivos internos, cache e cookies.
 - Toda consulta ao banco filtra pelo dono dos dados; consultas preparadas (PDO); CSP restrita, HSTS, cookies `Secure`/`HttpOnly`/`SameSite`, páginas com dados marcadas `no-store`.
 - Em produção: só a pasta `public/` é servida, configuração legível só pelo dono, usuário do banco restrito ao `localhost`, backup diário que **falha em voz alta** (e foi testado restaurando).
@@ -54,7 +54,7 @@ PHP 8.3 · MySQL · JavaScript (sem framework) · Firebase Authentication · Web
 - Payment-code validation following FEBRABAN rules (mod-10/mod-11 check digits, due-date factor incl. the 2025 reset), and business-day rules with national and movable holidays.
 - Daily push reminders (Web Push), monthly "paid" summary, multi-day calendar totals.
 - Firebase is used **only for authentication**: the server verifies the Firebase ID token's RS256 signature, audience, issuer and expiry, then opens its own session; all financial data stays in MySQL.
-- **181 automated tests**, including **83 HTTP security tests** that spin up a real server and attack it with two accounts (IDOR, CSRF, SQL injection, XSS, forged tokens incl. `alg: none`, session fixation, file exposure, caching).
+- **201 automated tests**, including **83 HTTP security tests** that spin up a real server and attack it with two accounts (IDOR, CSRF, SQL injection, XSS, forged tokens incl. `alg: none`, session fixation, file exposure, caching).
 
 ---
 
@@ -77,6 +77,8 @@ php -S localhost:8000 -t public public/index.php
 Abra http://localhost:8000. Para ver como no celular, use o modo de dispositivo móvel das ferramentas de desenvolvedor do navegador, ou o simulador do iPhone (Xcode) e o emulador do Android (Android Studio), que também acessam o computador.
 
 Testes (regras, banco, segurança entre usuários e token do Firebase): `php tests/rodar.php`
+
+Testes da linha digitável no navegador (formatação, 47 dígitos, campos, código de barras): `node tests/linha.test.js`
 
 Testes de segurança pelo site: `php tests/seguranca.php`. Sobem um servidor próprio na porta 8765, com o banco de teste, e atacam o site com duas contas (mãe e avó). Conferem:
 - sem login, nada aparece;

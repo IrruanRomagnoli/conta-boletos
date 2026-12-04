@@ -93,6 +93,9 @@ function api_ler(): never
     if ($d['vencimento'] === null) {
         $r['avisos'][] = 'Este boleto não tem vencimento no código: escolha a data.';
     }
+    if (data_distante($d['vencimento'], hoje())) {
+        $r['avisos'][] = AVISO_DATA_DISTANTE;
+    }
     json($r + [
             'linha' => formatar_linha($d['linha_digitavel']),
             'banco' => $d['banco'],

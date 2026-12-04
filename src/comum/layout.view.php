@@ -11,7 +11,8 @@
     <link rel="apple-touch-icon" href="/assets/icone-180.png">
     <link rel="icon" href="/assets/icone-192.png">
     <link rel="stylesheet" href="/assets/app.css?v=18">
-    <script src="/assets/app.js?v=2" defer></script>
+    <script src="/assets/linha.js?v=1" defer></script>
+    <script src="/assets/app.js?v=3" defer></script>
 </head>
 <body data-csrf="<?= e(csrf()) ?>" data-chave-push="<?= e(config()['push']['chave_publica']) ?>">
 <?= $conteudo ?>

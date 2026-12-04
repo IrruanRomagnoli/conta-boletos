@@ -84,6 +84,16 @@ igual([null, null], [$d['valor_centavos'], $d['vencimento']], 'sem valor e sem v
 lanca(fn() => ler_codigo(substr($linhaBB, 0, 12) . '9' . substr($linhaBB, 13), '2008-01-01'), 'dígito errado na linha');
 lanca(fn() => ler_codigo(substr($barrasBB, 0, 20) . '9' . substr($barrasBB, 21), '2008-01-01'), 'dígito errado no código');
 lanca(fn() => ler_codigo('123', '2026-12-02'), 'tamanho errado');
+$mensagem = function (string $l): string { try { ler_codigo($l, '2026-12-02'); return 'aceitou'; } catch (CodigoInvalido $e) { return $e->getMessage(); } };
+igual('Foram lidos 48 dígitos; o esperado é 47.', $mensagem($linhaBB . '0'), 'linha com 48 dígitos é recusada dizendo quantos foram lidos');
+foreach ([1 => 9, 2 => 20, 3 => 31] as $campo => $pos) {
+    $errada = substr_replace($linhaBB, (string) (((int) $linhaBB[$pos] + 1) % 10), $pos, 1);
+    igual($campo, campo_errado($errada), "dígito do campo $campo errado é apontado");
+    igual("O campo $campo da linha digitável tem um número errado. Confira os dígitos.", $mensagem($errada), "mensagem cita o campo $campo");
+}
+igual(null, campo_errado($linhaBB), 'linha certa: nenhum campo errado');
+igual([false, true, false], [data_distante('2028-12-02', '2026-12-02'), data_distante('2028-12-03', '2026-12-02'), data_distante(null, '2026-12-02')],
+    'aviso de data distante só passa de 2 anos');
 lanca(fn() => ler_codigo(str_repeat('8', 48), '2026-12-02'), 'conta de consumo');
 
 // ---------- Beneficiário pelo OCR ----------

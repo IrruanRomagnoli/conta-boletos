@@ -6,6 +6,7 @@
         <?php foreach (['beneficiario', 'valor', 'vencimento', 'linha'] as $campo): ?>
             <input type="hidden" name="<?= $campo ?>" value="<?= e($v[$campo]) ?>">
         <?php endforeach ?>
+        <?php if (data_distante($v['vencimento'], hoje())): ?><p class="erro" role="alert"><?= AVISO_DATA_DISTANTE ?></p><?php endif ?>
         <dl class="cartao confirmar">
             <dt>Razão</dt><dd><?= e($razao['nome']) ?></dd>
             <dt>Beneficiário</dt><dd><?= e($v['beneficiario']) ?></dd>

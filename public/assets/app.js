@@ -54,10 +54,52 @@ function iniciarNovoBoleto() {
   $('vencimento').addEventListener('change', atualizarEfetivo);
   atualizarEfetivo();
 
-  $('linha').addEventListener('input', async () => {
-    const n = $('linha').value.replace(/\D/g, '').length;
-    if (n === 44 || n === 47) aplicar(await postJson('/api/ler', { codigo: $('linha').value }));
+  // Linha digitável: só dígitos, formatada enquanto digita, até 47. O servidor confere tudo de novo ao salvar.
+  const campo = $('linha');
+  const digitos = (s) => s.replace(/\D/g, '');
+  const avisarLinha = (texto) => {
+    $('linha-erro').textContent = texto || '';
+    $('linha-erro').hidden = !texto;
+  };
+  function escreverLinha(d, cursorDigitos) {
+    campo.value = formatarLinha(d);
+    let pos = 0;
+    for (let n = 0; pos < campo.value.length && n < cursorDigitos; pos++) if (/\d/.test(campo.value[pos])) n++;
+    campo.setSelectionRange(pos, pos);
+  }
+  async function conferirLinha() {
+    const d = digitos(campo.value);
+    const errado = d.length === 47 ? campoErrado(d) : null;
+    avisarLinha(errado ? `O campo ${errado} tem um número errado. Confira os dígitos.` : '');
+    if (d.length === 47 && !errado) aplicar(await postJson('/api/ler', { codigo: d }));
+  }
+  campo.addEventListener('paste', (e) => {
+    const colado = digitos(e.clipboardData?.getData('text') ?? '');
+    const total = digitos(campo.value.slice(0, campo.selectionStart) + campo.value.slice(campo.selectionEnd)).length + colado.length;
+    if (total > 47) {
+      e.preventDefault(); // não corta em silêncio: uma linha com dígito a mais é uma linha errada
+      avisarLinha(`Foram lidos ${total} dígitos; o esperado é 47.`);
+    }
   });
+  campo.addEventListener('beforeinput', (e) => {
+    const p = campo.selectionStart;
+    if (e.inputType !== 'deleteContentBackward' || p !== campo.selectionEnd || p === 0 || /\d/.test(campo.value[p - 1])) return;
+    e.preventDefault(); // backspace sobre ponto ou espaço: apaga também o dígito anterior
+    const n = digitos(campo.value.slice(0, p)).length;
+    const d = digitos(campo.value);
+    escreverLinha(d.slice(0, Math.max(0, n - 1)) + d.slice(n), Math.max(0, n - 1));
+    conferirLinha();
+  });
+  campo.addEventListener('input', () => {
+    const antes = Math.min(47, digitos(campo.value.slice(0, campo.selectionStart)).length);
+    escreverLinha(digitos(campo.value).slice(0, 47), antes);
+    conferirLinha();
+  });
+  campo.addEventListener('blur', () => {
+    const n = digitos(campo.value).length;
+    if (n && n !== 47) avisarLinha(`Foram lidos ${n} dígitos; o esperado é 47.`);
+  });
+  campo.value = formatarLinha(campo.value);
 
   // Com câmera ao vivo, o botão abre o leitor; sem ela (permissão negada, celular antigo), fica a foto.
   let aoVivo = !!navigator.mediaDevices?.getUserMedia;
@@ -81,6 +123,7 @@ function iniciarNovoBoleto() {
         carregarScript('/assets/vendor/zxing.min.js'),
       ]);
       $('scanner').hidden = false;
+      $('scanner-dica').textContent = 'Deite o celular e aproxime do código de barras';
       $('scanner-video').srcObject = stream;
       await $('scanner-video').play();
       leitura = { stream, parar: false };
@@ -104,34 +147,45 @@ function iniciarNovoBoleto() {
 
   async function procurar(l) {
     const video = $('scanner-video');
-    while (!l.parar) {
-      const quadro = quadroDoVideo(video, 1600);
-      const codigo = quadro && (lerCodigoDeBarras(quadro) ?? lerCodigoDeBarras(girar(quadro)));
-      if (codigo && !l.parar) {
+    const dica = (t) => ($('scanner-dica').textContent = t);
+    const limite = setTimeout(() => !l.parar && dica('Não consegui ler. Tente aproximar ou centralizar o código de barras.'), 15000);
+    for (let volta = 0; !l.parar; volta++) {
+      // Quase sempre só a moldura, em resolução cheia; de vez em quando a imagem toda, também deitada.
+      const quadro = volta % 4 === 3 ? quadroDoVideo(video, 1600) : areaDaMoldura(video, $('scanner').querySelector('.scanner-moldura'));
+      const codigo = quadro && (lerCodigoDeBarras(quadro) ?? (volta % 4 === 3 ? lerCodigoDeBarras(girar(quadro)) : null));
+      if (codigo && !barrasValidas(codigo)) dica('O código veio com um número errado. Continue apontando para o código.');
+      if (codigo && barrasValidas(codigo) && !l.parar) {
         const r = await postJson('/api/ler', { codigo });
-        if (!r.erro && !l.parar) { // dígitos errados = leitura ruim: continua procurando
-          navigator.vibrate?.(100);
+        if (!r.erro && !l.parar) {
+          clearTimeout(limite);
+          navigator.vibrate?.(50); // o Safari do iPhone não deixa site vibrar; no Android funciona
+          const inteiro = quadroDoVideo(video, 2000); // o nome do beneficiário fica fora da moldura
           fecharScanner();
           aplicar(r);
-          lerBeneficiario(quadro, codigo);
+          lerBeneficiario(inteiro ?? quadro, codigo);
           return;
         }
       }
-      await new Promise((ok) => setTimeout(ok, 120));
+      await new Promise((ok) => setTimeout(ok, 80));
     }
+    clearTimeout(limite);
   }
 
   // O código não traz o beneficiário: tenta ler o texto do mesmo quadro. Sem certeza, o campo fica vazio.
+  // Soma aos avisos da leitura (ex.: data distante) em vez de trocá-los.
+  const pedirBeneficiario = () =>
+    $('leitura').prepend(Object.assign(document.createElement('p'), { textContent: 'Código lido. Digite o beneficiário (quem recebe).' }));
+
   async function lerBeneficiario(quadro, codigo) {
     if ($('beneficiario').value) return;
     try {
       await carregarScript('/assets/vendor/tesseract/tesseract.min.js');
       const r = await postJson('/api/ler', { codigo, linhas: await lerTexto(quadro) });
       if (r.beneficiario && !$('beneficiario').value) $('beneficiario').value = r.beneficiario;
-      else mostrar(['Código lido. Digite o beneficiário (quem recebe).']);
+      else pedirBeneficiario();
     } catch (erro) {
       console.error(erro);
-      mostrar(['Código lido. Digite o beneficiário (quem recebe).']);
+      pedirBeneficiario();
     }
   }
 
@@ -184,6 +238,26 @@ function quadroDoVideo(video, maxLado) {
   c.width = Math.round(video.videoWidth * escala);
   c.height = Math.round(video.videoHeight * escala);
   c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+  return c;
+}
+
+/** Pedaço do vídeo que aparece dentro da moldura (com folga), sem reduzir: as barras finas não se perdem. */
+function areaDaMoldura(video, moldura) {
+  if (!video.videoWidth) return null;
+  const v = video.getBoundingClientRect();
+  const m = moldura.getBoundingClientRect();
+  const escala = Math.max(v.width / video.videoWidth, v.height / video.videoHeight); // object-fit: cover
+  const ox = (v.width - video.videoWidth * escala) / 2;
+  const oy = (v.height - video.videoHeight * escala) / 2;
+  const folga = m.height * 0.25;
+  const x = Math.max(0, (m.left - v.left - ox - folga) / escala);
+  const y = Math.max(0, (m.top - v.top - oy - folga) / escala);
+  const w = Math.min(video.videoWidth - x, (m.width + 2 * folga) / escala);
+  const h = Math.min(video.videoHeight - y, (m.height + 2 * folga) / escala);
+  const c = document.createElement('canvas');
+  c.width = Math.round(w);
+  c.height = Math.round(h);
+  c.getContext('2d').drawImage(video, x, y, w, h, 0, 0, c.width, c.height);
   return c;
 }
 
